@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AccessPay — Secure Fund Recovery</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--bg:#03060f;--s1:#080f1e;--s2:#0d1628;--s3:#132035;
+--blue:#2563eb;--blue2:#3b82f6;--blue3:#60a5fa;
+--gold:#f59e0b;--gold2:#fbbf24;
+--green:#10b981;--red:#ef4444;--orange:#f97316;
+--text:#f0f6ff;--sub:#94a3b8;--dim:#334155;--line:rgba(255,255,255,0.07);
+--btc:#f7931a;--eth:#627eea;--usdt:#26a17b;--bnb:#f0b90b;
+}
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;
+background-image:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(37,99,235,0.08) 0%,transparent 60%)}
+
+.scr{display:none}
+#A.on{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;flex-direction:column}
+#B.on{display:flex;flex-direction:column;min-height:100vh}
+#C.on{display:flex;flex-direction:column;min-height:100vh}
+
+/* ── LANDING HERO ── */
+.land-hero{text-align:center;max-width:700px;margin-bottom:40px;padding:0 16px}
+.land-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(37,99,235,0.1);border:1px solid rgba(37,99,235,0.25);border-radius:100px;padding:6px 16px;font-size:0.72rem;color:var(–blue3);font-weight:600;margin-bottom:20px;letter-spacing:0.5px}
+.land-badge span{width:7px;height:7px;background:var(–green);border-radius:50%;display:inline-block;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.land-hero h1{font-size:2.6rem;font-weight:800;letter-spacing:-1.5px;line-height:1.15;margin-bottom:16px}
+.land-hero h1 span{color:var(–blue3)}
+.land-hero p{font-size:0.95rem;color:var(–sub);line-height:1.7;margin-bottom:28px;max-width:560px;margin-left:auto;margin-right:auto}
+.trust-row{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;margin-bottom:32px}
+.trust-item{display:flex;align-items:center;gap:7px;font-size:0.78rem;color:var(–sub)}
+.trust-item svg{flex-shrink:0}
+
+/* ── AUTH BOX ── */
+.abox{width:100%;max-width:440px;background:linear-gradient(160deg,var(–s1),var(–s2));border:1px solid rgba(37,99,235,0.18);border-radius:24px;padding:40px 38px;box-shadow:0 24px 64px rgba(0,0,0,0.6),0 0 0 1px rgba(37,99,235,0.06)}
+@media(max-width:480px){.abox{padding:28px 18px}}
+.abox-hdr{text-align:center;margin-bottom:28px}
+.abox-hdr h2{font-size:1.4rem;font-weight:800;margin-bottom:5px}
+.abox-hdr p{font-size:0.8rem;color:var(–sub)}
+.tabs{display:flex;background:rgba(0,0,0,0.4);border:1px solid var(–line);border-radius:12px;padding:4px;gap:4px;margin-bottom:22px}
+.tab{flex:1;padding:10px;text-align:center;border-radius:9px;cursor:pointer;font-weight:600;font-size:0.84rem;color:var(–sub);transition:all 0.2s;user-select:none}
+.tab.on{background:rgba(37,99,235,0.2);color:var(–blue3);border:1px solid rgba(37,99,235,0.3)}
+.fg{margin-bottom:13px}
+.fg label{display:block;font-size:0.67rem;font-weight:600;color:var(–sub);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.fg input{width:100%;background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.09);border-radius:10px;padding:12px 14px;color:var(–text);font-family:‘Outfit’,sans-serif;font-size:0.9rem;outline:none;transition:all 0.2s}
+.fg input:focus{border-color:rgba(37,99,235,0.5);background:rgba(37,99,235,0.04)}
+.fg input::placeholder{color:var(–dim)}
+.aerr{color:#f87171;font-size:0.77rem;text-align:center;margin-bottom:11px;padding:9px 12px;background:rgba(239,68,68,0.07);border:1px solid rgba(239,68,68,0.15);border-radius:8px;display:none}
+.abtn{width:100%;background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;border-radius:10px;padding:13px;color:#fff;font-family:‘Outfit’,sans-serif;font-size:0.92rem;font-weight:700;cursor:pointer;margin-top:5px;transition:all 0.2s;box-shadow:0 4px 18px rgba(37,99,235,0.3)}
+.abtn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(37,99,235,0.4)}
+.abtn:disabled{opacity:0.6;cursor:not-allowed;transform:none}
+.aswitch{text-align:center;margin-top:13px;font-size:0.8rem;color:var(–sub)}
+.aswitch a{color:var(–blue3);font-weight:600;cursor:pointer}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 28px;border-bottom:1px solid var(–line);background:rgba(3,6,15,0.92);backdrop-filter:blur(16px);position:sticky;top:0;z-index:100}
+@media(max-width:600px){.topbar{padding:12px 14px}}
+.topbar-logo{display:flex;align-items:center;gap:10px}
+.topbar-logo .logo-icon{width:34px;height:34px;background:linear-gradient(135deg,var(–blue),var(–blue2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1rem}
+.topbar-logo h2{font-size:1.1rem;font-weight:800;letter-spacing:-0.5px}
+.topbar-logo h2 span{color:var(–blue3)}
+.tbr{display:flex;align-items:center;gap:8px}
+.tbtn{border-radius:8px;padding:7px 14px;font-family:‘Outfit’,sans-serif;font-size:0.77rem;font-weight:600;cursor:pointer;transition:all 0.2s;border:1px solid var(–line)}
+.tbtn-u{background:var(–s2);color:var(–text)}
+.tbtn-adm{background:rgba(245,158,11,0.1);border-color:rgba(245,158,11,0.25);color:var(–gold2)}
+.tbtn-out{background:transparent;color:var(–sub)}
+.tbtn-out:hover{border-color:var(–red);color:var(–red)}
+
+/* ── NAV ── */
+.nav{display:flex;gap:4px;padding:10px 28px;border-bottom:1px solid var(–line);background:var(–s1);overflow-x:auto}
+@media(max-width:600px){.nav{padding:8px 12px}}
+.nbtn{padding:8px 18px;border-radius:9px;border:none;background:transparent;color:var(–sub);font-family:‘Outfit’,sans-serif;font-size:0.84rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap}
+.nbtn.on{background:var(–s3);color:var(–text);border:1px solid var(–line)}
+
+/* ── CONTENT ── */
+.cnt{padding:26px 28px;max-width:960px;margin:0 auto;width:100%}
+@media(max-width:600px){.cnt{padding:16px 12px}}
+.pg{display:none}.pg.on{display:block}
+
+/* ── CONGRATS BANNER ── */
+.congrats{background:linear-gradient(135deg,rgba(16,185,129,0.08),rgba(16,185,129,0.03));border:1px solid rgba(16,185,129,0.2);border-radius:18px;padding:24px 28px;margin-bottom:22px;display:flex;align-items:flex-start;gap:16px}
+.congrats-ico{font-size:2.2rem;flex-shrink:0;margin-top:2px}
+.congrats h3{font-size:1.05rem;font-weight:800;color:var(–green);margin-bottom:5px}
+.congrats p{font-size:0.82rem;color:var(–sub);line-height:1.6}
+
+/* ── BALANCE HERO ── */
+.hero{background:linear-gradient(135deg,#050e1f,#091828,#06112b);border:1px solid rgba(37,99,235,0.15);border-radius:22px;padding:34px;margin-bottom:22px;position:relative;overflow:hidden}
+.hero::before{content:’’;position:absolute;right:-60px;top:-60px;width:260px;height:260px;background:radial-gradient(circle,rgba(37,99,235,0.08) 0%,transparent 65%);pointer-events:none}
+.hlbl{font-family:‘Space Mono’,monospace;font-size:0.62rem;color:var(–sub);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px}
+.hamt{font-size:3.2rem;font-weight:800;letter-spacing:-2px;background:linear-gradient(135deg,#fff,var(–blue3));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:5px;line-height:1}
+.hsub{font-size:0.8rem;color:var(–sub);margin-bottom:20px}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap}
+.hbtn{display:inline-flex;align-items:center;gap:7px;border:none;border-radius:11px;padding:13px 24px;font-family:‘Outfit’,sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer;transition:all 0.2s}
+.hbtn-w{background:linear-gradient(135deg,var(–blue),var(–blue2));color:#fff;box-shadow:0 4px 16px rgba(37,99,235,0.3)}
+.hbtn-w:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(37,99,235,0.4)}
+.hbtn-s{background:var(–s3);color:var(–text);border:1px solid var(–line)}
+
+/* ── INFO CARDS ── */
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:22px}
+@media(max-width:600px){.info-grid{grid-template-columns:1fr 1fr}}
+.info-card{background:var(–s2);border:1px solid var(–line);border-radius:14px;padding:20px}
+.info-card .ic-lbl{font-size:0.7rem;color:var(–sub);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:8px}
+.info-card .ic-val{font-family:‘Space Mono’,monospace;font-size:1.05rem;font-weight:700}
+.info-card .ic-sub{font-size:0.71rem;color:var(–sub);margin-top:3px}
+
+/* ── SECTION HEADER ── */
+.shdr{font-size:0.9rem;font-weight:700;margin-bottom:14px;color:var(–sub);display:flex;align-items:center;gap:8px}
+.shdr::after{content:’’;flex:1;height:1px;background:var(–line)}
+
+/* ── TX ITEMS ── */
+.txitem{display:flex;align-items:center;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,0.04)}
+.txl{display:flex;align-items:center;gap:11px}
+.txdot{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:0.8rem;font-weight:700;flex-shrink:0}
+.txdot.pending{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.22);color:var(–gold2)}
+.txdot.confirmed{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.2);color:var(–green)}
+.txdot.fee{background:rgba(249,115,22,0.08);border:1px solid rgba(249,115,22,0.2);color:var(–orange)}
+.txdot.rejected{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.15);color:var(–red)}
+.txlbl{font-weight:600;font-size:0.86rem}
+.txmeta{font-size:0.69rem;color:var(–sub);margin-top:2px;font-family:‘Space Mono’,monospace}
+.txr{text-align:right}
+.txamt{font-family:‘Space Mono’,monospace;font-weight:700;font-size:0.86rem}
+.txst{font-size:0.66rem;margin-top:2px}
+.txst.pending{color:var(–gold2)}.txst.confirmed{color:var(–green)}.txst.fee{color:var(–orange)}.txst.rejected{color:var(–red)}
+.empty{text-align:center;padding:36px 20px;color:var(–sub);font-size:0.82rem}
+
+/* ── ICARD ── */
+.icard{background:var(–s2);border:1px solid var(–line);border-radius:16px;padding:22px;margin-bottom:15px}
+.icard h3{font-size:0.72rem;font-weight:700;color:var(–sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:15px}
+.irow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(–line)}
+.irow:last-child{border-bottom:none}
+.ilbl{color:var(–sub);font-size:0.8rem}.ival{font-size:0.83rem;font-weight:600}
+
+/* ── CHAT FAB ── */
+.cfab{position:fixed;bottom:24px;right:24px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 6px 20px rgba(37,99,235,0.4);z-index:600;color:#fff}
+.cfab:hover{transform:scale(1.08)}
+.cbdg{position:absolute;top:-3px;right:-3px;width:16px;height:16px;background:var(–red);border-radius:50%;font-size:0.57rem;display:none;align-items:center;justify-content:center;color:#fff;font-weight:700;border:2px solid var(–bg)}
+.cbdg.on{display:flex}
+.cwin{position:fixed;bottom:88px;right:24px;width:318px;max-height:480px;background:var(–s1);border:1px solid rgba(37,99,235,0.18);border-radius:20px;box-shadow:0 20px 60px rgba(0,0,0,0.6);z-index:599;display:none;flex-direction:column}
+.cwin.on{display:flex}
+.wabar{display:none;padding:9px 14px;background:rgba(37,211,102,0.07);border-bottom:1px solid rgba(37,211,102,0.15);text-align:center}
+.wabar a{color:#25d366;font-size:0.77rem;font-weight:700;text-decoration:none;display:flex;align-items:center;justify-content:center;gap:7px}
+.chdr{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(–line);background:rgba(37,99,235,0.05);border-radius:20px 20px 0 0}
+.cav{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(–blue),var(–blue2));display:flex;align-items:center;justify-content:center;font-size:1rem;flex-shrink:0}
+.cnm{font-weight:700;font-size:0.85rem}
+.cst{font-size:0.67rem;color:var(–green)}
+.cx{margin-left:auto;background:var(–s2);border:1px solid var(–line);border-radius:7px;width:28px;height:28px;cursor:pointer;color:var(–sub);font-size:0.9rem}
+.cmsgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.cwlc{background:var(–s2);border-radius:12px;padding:10px 13px;font-size:0.79rem;color:var(–sub);line-height:1.5}
+.mu{align-self:flex-end;background:linear-gradient(135deg,var(–blue),var(–blue2));color:#fff;border-radius:14px 14px 3px 14px;padding:9px 13px;font-size:0.79rem;max-width:80%;line-height:1.45}
+.ma{align-self:flex-start;background:var(–s3);color:var(–text);border-radius:14px 14px 14px 3px;padding:9px 13px;font-size:0.79rem;max-width:80%;line-height:1.45;border:1px solid var(–line)}
+.mtm{font-size:0.6rem;color:var(–dim);margin-top:2px}
+.cinrow{display:flex;gap:7px;padding:10px 12px;border-top:1px solid var(–line)}
+.cin{flex:1;background:var(–s2);border:1px solid var(–line);border-radius:10px;padding:9px 12px;color:var(–text);font-family:‘Outfit’,sans-serif;font-size:0.8rem;outline:none;resize:none}
+.cin:focus{border-color:rgba(37,99,235,0.4)}
+.csnd{background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;border-radius:10px;width:36px;height:36px;color:#fff;cursor:pointer;font-size:0.9rem;display:flex;align-items:center;justify-content:center}
+
+/* ── MODALS ── */
+.ovl{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.82);backdrop-filter:blur(8px);z-index:900;align-items:center;justify-content:center;padding:20px}
+.ovl.on{display:flex}
+.modal{background:linear-gradient(160deg,var(–s1),var(–s2));border:1px solid rgba(37,99,235,0.15);border-radius:22px;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;box-shadow:0 24px 64px rgba(0,0,0,0.7);animation:mup 0.25s ease}
+@keyframes mup{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+.mhd{display:flex;align-items:center;justify-content:space-between;padding:22px 26px 0}
+.mttl{font-size:1.02rem;font-weight:700}
+.mcl{background:var(–s3);border:1px solid var(–line);border-radius:7px;width:28px;height:28px;cursor:pointer;color:var(–sub);font-size:0.9rem}
+.mbdy{padding:18px 26px 26px}
+
+/* ── WITHDRAWAL MODAL ── */
+.fee-hero{background:linear-gradient(135deg,rgba(239,68,68,0.06),rgba(239,68,68,0.02));border:1px solid rgba(239,68,68,0.15);border-radius:14px;padding:20px;text-align:center;margin-bottom:18px}
+.fee-hero .fh-lbl{font-family:‘Space Mono’,monospace;font-size:0.62rem;color:var(–sub);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.fee-hero .fh-total{font-size:2rem;font-weight:800;letter-spacing:-1px;color:#f87171;margin-bottom:4px}
+.fee-hero .fh-sub{font-size:0.78rem;color:var(–sub)}
+.fee-progress{background:var(–s3);border:1px solid var(–line);border-radius:12px;padding:16px;margin-bottom:16px}
+.fp-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.fp-lbl{font-size:0.78rem;color:var(–sub)}
+.fp-val{font-family:‘Space Mono’,monospace;font-weight:700;font-size:0.88rem}
+.fp-bar{height:6px;background:rgba(255,255,255,0.06);border-radius:100px;overflow:hidden;margin-bottom:5px}
+.fp-fill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(–blue),var(–blue3));transition:width 0.5s}
+.fp-note{font-size:0.69rem;color:var(–sub);font-family:‘Space Mono’,monospace}
+.copts{display:flex;flex-direction:column;gap:9px;margin-bottom:16px}
+.copt{display:flex;align-items:center;gap:12px;background:var(–s3);border:1px solid var(–line);border-radius:11px;padding:13px;cursor:pointer;transition:all 0.2s}
+.copt:hover,.copt.sel{border-color:rgba(37,99,235,0.4);background:rgba(37,99,235,0.06)}
+.copt.sel{box-shadow:0 0 0 1px rgba(37,99,235,0.2)}
+.coico{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.9rem;font-weight:800;flex-shrink:0}
+.co-btc{background:rgba(247,147,26,0.15);color:var(–btc)}
+.co-eth{background:rgba(98,126,234,0.15);color:var(–eth)}
+.co-usdt{background:rgba(38,161,123,0.15);color:var(–usdt)}
+.co-bnb{background:rgba(240,185,11,0.15);color:var(–bnb)}
+.conm{font-weight:700;font-size:0.86rem}
+.cotk{font-size:0.68rem;color:var(–sub);font-family:‘Space Mono’,monospace}
+.cock{margin-left:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(–dim);display:flex;align-items:center;justify-content:center;transition:all 0.2s;font-size:0.58rem}
+.copt.sel .cock{background:var(–blue);border-color:var(–blue);color:#fff}
+.amtw{position:relative;margin-bottom:12px}
+.amtw .cur{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1.05rem;font-weight:700;color:var(–sub)}
+.amtw input{width:100%;background:var(–s3);border:1px solid var(–line);border-radius:11px;padding:14px 14px 14px 32px;color:var(–text);font-family:‘Space Mono’,monospace;font-size:1.15rem;font-weight:700;outline:none;transition:all 0.2s}
+.amtw input:focus{border-color:rgba(37,99,235,0.4)}
+.qrblk{display:flex;flex-direction:column;align-items:center;background:var(–s3);border:1px solid var(–line);border-radius:13px;padding:18px;margin-bottom:12px}
+.qrlbl{font-family:‘Space Mono’,monospace;font-size:0.6rem;color:var(–sub);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;text-align:center}
+.qrcnv{background:#fff;border-radius:9px;padding:9px;display:inline-block;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.3)}
+.qrcnv canvas,.qrcnv img{display:block}
+.qradr{font-family:‘Space Mono’,monospace;font-size:0.67rem;color:var(–sub);word-break:break-all;text-align:center;line-height:1.55}
+.cpbtn{display:inline-flex;align-items:center;gap:6px;background:rgba(37,99,235,0.08);border:1px solid rgba(37,99,235,0.2);border-radius:8px;padding:7px 14px;color:var(–blue3);font-family:‘Space Mono’,monospace;font-size:0.69rem;cursor:pointer;margin-bottom:11px;transition:all 0.2s}
+.cpbtn:hover{background:rgba(37,99,235,0.15)}
+.warnote{background:rgba(245,158,11,0.05);border:1px solid rgba(245,158,11,0.15);border-radius:9px;padding:10px 13px;margin-bottom:12px;font-size:0.75rem;color:var(–sub);line-height:1.55}
+.bcfm{width:100%;background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;border-radius:10px;padding:14px;color:#fff;font-family:‘Outfit’,sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer;margin-top:8px;box-shadow:0 4px 14px rgba(37,99,235,0.25)}
+.bcfm:hover{transform:translateY(-1px)}
+.bnxt{width:100%;background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;border-radius:10px;padding:13px;color:#fff;font-family:‘Outfit’,sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(37,99,235,0.22)}
+.bbk{background:var(–s3);border:1px solid var(–line);border-radius:10px;padding:11px 16px;color:var(–sub);font-family:‘Outfit’,sans-serif;font-size:0.83rem;font-weight:600;cursor:pointer;margin-right:9px}
+.mnav{display:flex;gap:9px;margin-top:10px}
+
+/* ── ADMIN ── */
+.awrap{padding:24px 28px;max-width:980px;margin:0 auto;width:100%}
+@media(max-width:600px){.awrap{padding:16px 12px}}
+.ahdr{margin-bottom:22px}
+.ahdr h1{font-size:1.3rem;font-weight:800;letter-spacing:-0.5px}
+.aguide{background:rgba(37,99,235,0.04);border:1px solid rgba(37,99,235,0.13);border-radius:11px;padding:13px 16px;margin-top:11px;font-size:0.77rem;color:var(–sub);line-height:1.7}
+.ag2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+@media(max-width:680px){.ag2{grid-template-columns:1fr}}
+.acrd{background:var(–s2);border:1px solid var(–line);border-radius:16px;padding:22px;margin-bottom:16px}
+.acrd h3{font-size:0.72rem;font-weight:700;color:var(–sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px}
+.aaddr{display:flex;align-items:flex-start;gap:11px;background:var(–s1);border:1px solid var(–line);border-radius:10px;padding:12px;margin-bottom:9px}
+.aico{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.albl{font-weight:700;font-size:0.77rem;margin-bottom:6px}
+.ainp{width:100%;background:rgba(0,0,0,0.3);border:1px solid var(–line);border-radius:7px;padding:8px 11px;color:var(–text);font-family:‘Space Mono’,monospace;font-size:0.71rem;outline:none;transition:border-color 0.2s}
+.ainp:focus{border-color:rgba(37,99,235,0.35)}
+.ainp::placeholder{color:var(–dim)}
+.srow{margin-bottom:12px}
+.srow label{display:block;font-size:0.68rem;font-weight:600;color:var(–sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}
+.srow input{width:100%;background:var(–s1);border:1px solid var(–line);border-radius:8px;padding:10px 13px;color:var(–text);font-family:‘Space Mono’,monospace;font-size:0.86rem;outline:none;transition:border-color 0.2s}
+.srow input:focus{border-color:rgba(37,99,235,0.35)}
+.sbtn{background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;border-radius:9px;padding:11px 18px;color:#fff;font-family:‘Outfit’,sans-serif;font-size:0.83rem;font-weight:700;cursor:pointer;width:100%;margin-top:5px;transition:all 0.2s}
+.sbtn:hover{transform:translateY(-1px)}
+.pitm{background:var(–s1);border:1px solid var(–line);border-radius:11px;padding:14px;margin-bottom:9px;display:flex;align-items:center;justify-content:space-between;gap:11px;flex-wrap:wrap}
+.pinfo{flex:1}
+.pnm{font-weight:700;font-size:0.84rem}
+.pmeta{font-size:0.7rem;color:var(–sub);font-family:‘Space Mono’,monospace;margin-top:3px}
+.pamt{font-family:‘Space Mono’,monospace;font-weight:700;font-size:0.93rem;color:var(–blue3)}
+.pbtns{display:flex;gap:7px}
+.bapr{background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.22);border-radius:7px;padding:6px 13px;color:var(–green);font-family:‘Outfit’,sans-serif;font-size:0.76rem;font-weight:700;cursor:pointer}
+.brj{background:rgba(239,68,68,0.06);border:1px solid rgba(239,68,68,0.18);border-radius:7px;padding:6px 13px;color:var(–red);font-family:‘Outfit’,sans-serif;font-size:0.76rem;font-weight:700;cursor:pointer}
+.utbl{width:100%;border-collapse:collapse;font-size:0.79rem}
+.utbl th{text-align:left;padding:9px 10px;color:var(–sub);font-size:0.67rem;letter-spacing:0.8px;text-transform:uppercase;border-bottom:1px solid var(–line)}
+.utbl td{padding:10px 10px;border-bottom:1px solid rgba(255,255,255,0.03)}
+.achlist{display:flex;flex-direction:column;gap:5px;margin-bottom:12px;max-height:170px;overflow-y:auto}
+.achi{background:var(–s1);border:1px solid var(–line);border-radius:8px;padding:9px 12px;cursor:pointer;display:flex;align-items:center;justify-content:space-between;transition:all 0.2s}
+.achi:hover{border-color:rgba(255,255,255,0.12)}
+.achi.sel{border-color:var(–blue);background:rgba(37,99,235,0.05)}
+.achnm{font-weight:600;font-size:0.82rem}
+.achbdg{background:var(–red);color:#fff;border-radius:100px;font-size:0.61rem;padding:2px 7px;font-weight:700}
+.achwin{background:var(–s1);border:1px solid var(–line);border-radius:11px;padding:14px;margin-top:9px}
+.achmsgs{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;margin-bottom:10px}
+.achmrow{display:flex;gap:7px}
+.achmrow.fa{flex-direction:row-reverse}
+.achbbl{background:var(–s3);border-radius:10px;padding:8px 11px;font-size:0.77rem;max-width:80%;line-height:1.45}
+.achmrow.fa .achbbl{background:linear-gradient(135deg,var(–blue),var(–blue2));color:#fff}
+.achinrow{display:flex;gap:7px}
+.achin{flex:1;background:var(–s2);border:1px solid var(–line);border-radius:7px;padding:8px 11px;color:var(–text);font-family:‘Outfit’,sans-serif;font-size:0.79rem;outline:none}
+.achsnd{background:linear-gradient(135deg,var(–blue),var(–blue2));border:none;border-radius:7px;padding:8px 14px;color:#fff;font-family:‘Outfit’,sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer}
+
+/* ── TOAST ── */
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(14px);background:var(–s3);border:1px solid rgba(37,99,235,0.2);border-radius:100px;padding:9px 20px;font-size:0.77rem;font-family:‘Space Mono’,monospace;opacity:0;transition:all 0.3s;z-index:9999;pointer-events:none;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,0.4)}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(–dim);border-radius:2px}
+</style>
+
+</head>
+<body>
+
+<!-- ══ AUTH ══ -->
+
+<div id="A" class="scr on">
+<div class="land-hero">
+<div class="land-badge"><span></span> Secure Fund Recovery Platform</div>
+<h1>Access Your <span>Recovered Funds</span> Instantly</h1>
+<p>AccessPay is a secure online platform created by the team that allows users to easily get access to their recovered funds, manage their funds and make withdrawals — ensuring quick and convenient access to your money anytime, anywhere.</p>
+<div class="trust-row">
+<div class="trust-item"><svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path stroke="#10b981" stroke-width="2" stroke-linecap="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg> Bank-Grade Security</div>
+<div class="trust-item"><svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path stroke="#10b981" stroke-width="2" stroke-linecap="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg> 24/7 Access</div>
+<div class="trust-item"><svg width="14" height="14" fill="none" viewBox="0 0 24 24"><path stroke="#10b981" stroke-width="2" stroke-linecap="round" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064"/></svg> Global Access</div>
+</div>
+</div>
+<div class="abox">
+<div class="abox-hdr">
+<h2>Access<span style="color:var(--blue3)">Pay</span></h2>
+<p>Sign in or create your account to access your funds</p>
+</div>
+<div class="tabs">
+<div class="tab on" id="tA" onclick="document.getElementById('fL').style.display='block';document.getElementById('fR').style.display='none';document.getElementById('tA').className='tab on';document.getElementById('tB').className='tab';document.getElementById('aerr').style.display='none';">Sign In</div>
+<div class="tab" id="tB" onclick="document.getElementById('fL').style.display='none';document.getElementById('fR').style.display='block';document.getElementById('tA').className='tab';document.getElementById('tB').className='tab on';document.getElementById('aerr').style.display='none';">Create Account</div>
+</div>
+<div class="aerr" id="aerr"></div>
+<div id="fL">
+<div class="fg"><label>Email or Username</label><input type="text" id="lu" placeholder="Enter email or username"></div>
+<div class="fg"><label>Password</label><input type="password" id="lp" placeholder="Enter your password"></div>
+<button class="abtn" id="btnLogin" onclick="doLogin()">Sign In &rarr;</button>
+<div class="aswitch">No account? <a onclick="document.getElementById('fL').style.display='none';document.getElementById('fR').style.display='block';document.getElementById('tA').className='tab';document.getElementById('tB').className='tab on';">Create one here</a></div>
+</div>
+<div id="fR" style="display:none">
+<div class="fg"><label>Full Name</label><input type="text" id="rn" placeholder="Your full name"></div>
+<div class="fg"><label>Email</label><input type="email" id="re" placeholder="you@example.com"></div>
+<div class="fg"><label>Username</label><input type="text" id="ru" placeholder="Choose a username"></div>
+<div class="fg"><label>Password</label><input type="password" id="rp" placeholder="Minimum 6 characters"></div>
+<button class="abtn" id="btnReg" onclick="doRegister()">Create Account &rarr;</button>
+<div class="aswitch">Have an account? <a onclick="document.getElementById('fL').style.display='block';document.getElementById('fR').style.display='none';document.getElementById('tA').className='tab on';document.getElementById('tB').className='tab';">Sign in here</a></div>
+</div>
+</div>
+</div>
+
+<!-- ══ APP ══ -->
+
+<div id="B" class="scr">
+<div class="topbar">
+<div class="topbar-logo">
+<div class="logo-icon">&#128274;</div>
+<h2>Access<span>Pay</span></h2>
+</div>
+<div class="tbr">
+<div class="tbtn tbtn-u" id="tpill">User</div>
+<button class="tbtn tbtn-adm" id="admBtn" style="display:none" onclick="openAdmin()">&#9881; Admin</button>
+<button class="tbtn tbtn-out" onclick="doLogout()">Logout</button>
+</div>
+</div>
+<div class="nav">
+<button class="nbtn on" id="nDash" onclick="showPg('dash')">Dashboard</button>
+<button class="nbtn" id="nHistory" onclick="showPg('history')">Transactions</button>
+<button class="nbtn" id="nProfile" onclick="showPg('profile')">Profile</button>
+</div>
+<div class="cnt">
+
+```
+<!-- DASHBOARD -->
+<div class="pg on" id="pgDash">
+<div class="congrats" id="congratsBanner">
+<div class="congrats-ico">&#127881;</div>
+<div>
+<h3>Congratulations! Your Funds Have Been Recovered</h3>
+<p>Your recovered funds of <strong style="color:var(--green)">$55,000.00</strong> are now secured in your AccessPay account. Click <strong>Withdraw Funds</strong> below to begin the release process.</p>
+</div>
+</div>
+<div class="hero">
+<div class="hlbl">Recovered Fund Balance</div>
+<div class="hamt" id="dBal">$55,000.00</div>
+<div class="hsub" id="dBalSub">Your recovered funds are secured and ready for withdrawal</div>
+<div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+<div style="display:flex;align-items:center;gap:7px;font-size:0.76rem;color:var(--sub)"><span style="color:var(--green);font-size:1rem">&#10003;</span> Funds Verified</div>
+<div style="display:flex;align-items:center;gap:7px;font-size:0.76rem;color:var(--sub)"><span style="color:var(--green);font-size:1rem">&#10003;</span> Account Active</div>
+<div style="display:flex;align-items:center;gap:7px;font-size:0.76rem;color:var(--sub)"><span style="color:var(--blue3);font-size:1rem">&#128274;</span> Secured by AccessPay</div>
+</div>
+<div class="hbtns">
+<button class="hbtn hbtn-w" onclick="openWd()">&#8593; Withdraw Funds</button>
+<button class="hbtn hbtn-s" onclick="toggleChat()">&#128172; Support</button>
+</div>
+</div>
+<div id="lkArea"></div>
+<div class="info-grid" style="grid-template-columns:repeat(2,1fr)">
+<div class="info-card">
+<div class="ic-lbl">Total Recovered</div>
+<div class="ic-val" style="color:var(--green)" id="ic1">$55,000.00</div>
+<div class="ic-sub">Secured in your account</div>
+</div>
+<div class="info-card">
+<div class="ic-lbl">Account Status</div>
+<div class="ic-val" style="color:var(--blue3)">&#10003; Verified</div>
+<div class="ic-sub">Ready for withdrawal</div>
+</div>
+</div>
+<div class="shdr">Recent Payments</div>
+<div id="rTx"><div class="empty">No payments yet. Withdraw to get started.</div></div>
+</div>
+
+<!-- HISTORY -->
+<div class="pg" id="pgHistory">
+<div class="shdr">All Transactions</div>
+<div id="aTx"><div class="empty">No transactions yet.</div></div>
+</div>
+
+<!-- PROFILE -->
+<div class="pg" id="pgProfile">
+<div class="icard"><h3>Account Info</h3>
+<div class="irow"><span class="ilbl">Full Name</span><span class="ival" id="pNm">--</span></div>
+<div class="irow"><span class="ilbl">Username</span><span class="ival" id="pUsr" style="color:var(--blue3)">--</span></div>
+<div class="irow"><span class="ilbl">Email</span><span class="ival" id="pEml">--</span></div>
+</div>
+<div class="icard"><h3>Fund Summary</h3>
+<div class="irow"><span class="ilbl">Recovered Balance</span><span class="ival" id="pBal" style="color:var(--green)">$55,000.00</span></div>
+<div class="irow"><span class="ilbl">Account Status</span><span class="ival" style="color:var(--green)">&#10003; Active &amp; Verified</span></div>
+</div>
+</div>
+```
+
+</div>
+
+<!-- CHAT FAB -->
+
+<button class="cfab" onclick="toggleChat()">💬<span class="cbdg" id="cbdg"></span></button>
+
+<div class="cwin" id="cwin">
+<div class="wabar" id="wabar"><a id="walink" href="#" target="_blank"><svg width="15" height="15" viewBox="0 0 32 32" fill="#25d366"><path d="M16 0C7.163 0 0 7.163 0 16c0 2.816.737 5.461 2.028 7.754L0 32l8.438-2.012A15.93 15.93 0 0016 32c8.837 0 16-7.163 16-16S24.837 0 16 0zm8.08 22.293c-.335.941-1.97 1.796-2.7 1.91-.73.113-1.64.16-2.646-.167-.61-.2-1.392-.465-2.387-.91-4.2-1.812-6.937-6.057-7.146-6.338-.209-.28-1.708-2.27-1.708-4.33s1.08-3.072 1.464-3.494c.384-.421.838-.527 1.118-.527.28 0 .559.003.803.014.257.012.602-.098.942.718.347.836 1.178 2.883 1.283 3.094.104.21.174.456.035.735-.14.28-.21.455-.42.7-.21.245-.44.548-.63.735-.21.21-.428.437-.185.857.245.42 1.087 1.795 2.333 2.909 1.603 1.43 2.956 1.873 3.376 2.083.42.21.664.175.91-.105.245-.28 1.05-1.225 1.33-1.645.278-.42.558-.35.943-.21.384.14 2.44 1.15 2.86 1.36.42.21.7.315.803.49.104.175.104 1.015-.23 1.956z"/></svg> Chat on WhatsApp</a></div>
+<div class="chdr"><div class="cav">&#128274;</div><div><div class="cnm">AccessPay Support</div><div class="cst">Online — here to help</div></div><button class="cx" onclick="toggleChat()">&#10005;</button></div>
+<div class="cmsgs" id="cmsgs"><div class="cwlc">&#128075; Welcome to AccessPay Support!<br>How can we assist you today? We are here to help you access your recovered funds.</div></div>
+<div class="cinrow"><textarea class="cin" id="cin" placeholder="Type your message..." rows="1"></textarea><button class="csnd" onclick="sendChat()">&#10148;</button></div>
+</div>
+</div>
+
+<!-- ══ ADMIN ══ -->
+
+<div id="C" class="scr">
+<div class="topbar">
+<div class="topbar-logo">
+<div class="logo-icon">&#128274;</div>
+<h2>Access<span>Pay</span> <span style="color:var(--gold2);font-size:0.65rem;font-family:'Space Mono',monospace;margin-left:8px">ADMIN</span></h2>
+</div>
+<div class="tbr"><button class="tbtn tbtn-out" onclick="closeAdmin()">&#8592; Back</button></div>
+</div>
+<div class="awrap">
+<div class="ahdr">
+<h1>Admin Panel</h1>
+<div class="aguide"><strong style="color:var(--blue3)">Quick Guide:</strong> Add crypto addresses → Save. Add WhatsApp number for customer care. Approve fee payments in Pending. Edit user balances and fee amounts directly.</div>
+</div>
+
+```
+<div class="acrd" style="background:rgba(239,68,68,0.04);border-color:rgba(239,68,68,0.18);margin-bottom:16px">
+<h3 style="color:#f87171">Withdrawal Control</h3>
+<p style="font-size:0.78rem;color:var(--sub);margin-bottom:14px;line-height:1.6">Lock or unlock withdrawals for ALL users instantly.</p>
+<div id="wdLockStatus" style="text-align:center;padding:10px;margin-bottom:14px;border-radius:9px;font-weight:700;font-size:0.85rem"></div>
+<button class="sbtn" id="wdLockBtn" onclick="toggleWdLock()">Lock All Withdrawals</button>
+</div>
+
+<div class="ag2">
+<div class="acrd" style="margin-bottom:0">
+<h3>Crypto Receiving Addresses</h3>
+<div class="aaddr"><div class="aico" style="background:rgba(247,147,26,0.12);border:1px solid rgba(247,147,26,0.22)"><svg viewBox="0 0 32 32" width="22" height="22"><path fill="#f7931a" d="M16 0C7.163 0 0 7.163 0 16s7.163 16 16 16 16-7.163 16-16S24.837 0 16 0zm3.7 18.3c-.3 1.4-1.4 2-3.1 2H13v2.5h-2V20.3h-1.5v2.5H7.5v-2.5H5.5v-2h2v-8.6h-2v-2H7.5V5.2h2v2.5H11V5.2h2v2.5h2.3c1.6 0 2.8.5 3.1 1.7.2.8 0 1.6-.6 2.1.9.4 1.5 1.2 1.9 2.8zm-5-7.1h-1.7v3h1.7c1 0 1.6-.5 1.6-1.5s-.6-1.5-1.6-1.5zm.5 5h-2.2v3.2h2.2c1.1 0 1.7-.6 1.7-1.6s-.6-1.6-1.7-1.6z"/></svg></div><div style="flex:1"><div class="albl" style="color:#f7931a">Bitcoin (BTC)</div><input class="ainp" id="aBTC" placeholder="bc1q... or 1A..."></div></div>
+<div class="aaddr"><div class="aico" style="background:rgba(98,126,234,0.12);border:1px solid rgba(98,126,234,0.22)"><svg viewBox="0 0 32 32" width="22" height="22"><path fill="#627eea" d="M16 0C7.163 0 0 7.163 0 16s7.163 16 16 16 16-7.163 16-16S24.837 0 16 0zm-.001 5l.001 8.5-7.2 3.2L16 5zm0 0l7.2 11.7-7.2-3.2V5zM8.8 18.7L16 22.5v4.5L8.8 18.7zm7.2 8.3v-4.5l7.2-3.8-7.2 8.3z"/></svg></div><div style="flex:1"><div class="albl" style="color:#627eea">Ethereum (ETH)</div><input class="ainp" id="aETH" placeholder="0x..."></div></div>
+<div class="aaddr"><div class="aico" style="background:rgba(38,161,123,0.12);border:1px solid rgba(38,161,123,0.22)"><svg viewBox="0 0 32 32" width="22" height="22"><path fill="#26a17b" d="M16 0C7.163 0 0 7.163 0 16s7.163 16 16 16 16-7.163 16-16S24.837 0 16 0zm1.2 17.8v4.4h-2.4v-4.4C9.6 17.4 7 15.8 7 14s2.6-3.4 7.8-3.8V8h-5.6V5.8h11.6V8h-5.6v2.2c5.2.4 7.8 2 7.8 3.8s-2.6 3.4-7.8 3.8zm0-2.1c3.4-.4 5-1.4 5-1.7s-1.6-1.3-5-1.7v3.4zm-2.4 0v-3.4c-3.4.4-5 1.4-5 1.7s1.6 1.3 5 1.7z"/></svg></div><div style="flex:1"><div class="albl" style="color:#26a17b">USDT TRC-20</div><input class="ainp" id="aUSDT" placeholder="T..."></div></div>
+<div class="aaddr"><div class="aico" style="background:rgba(240,185,11,0.12);border:1px solid rgba(240,185,11,0.22)"><svg viewBox="0 0 32 32" width="22" height="22"><path fill="#f0b90b" d="M16 0C7.163 0 0 7.163 0 16s7.163 16 16 16 16-7.163 16-16S24.837 0 16 0zm-4.3 14.3l-2.8 2.8-2.8-2.8 2.8-2.8 2.8 2.8zm4.3-4.3l4.8 4.8-4.8 4.8-4.8-4.8 4.8-4.8zm4.3 4.3l2.8-2.8 2.8 2.8-2.8 2.8-2.8-2.8zm-4.3 4.3l-2.8 2.8-2.8-2.8 2.8-2.8 2.8 2.8z"/></svg></div><div style="flex:1"><div class="albl" style="color:#f0b90b">BNB Chain (BSC)</div><input class="ainp" id="aBNB" placeholder="0x..."></div></div>
+<button class="sbtn" onclick="saveAddrs()">Save Addresses</button>
+</div>
+<div class="acrd" style="margin-bottom:0">
+<h3>Customer Care Settings</h3>
+<div class="srow"><label>WhatsApp Number (with country code, no +)</label><input type="text" id="sWA" placeholder="e.g. 2348012345678"></div>
+<p style="font-size:0.71rem;color:var(--sub);margin-bottom:10px;line-height:1.5">Users will see a "Chat on WhatsApp" button in the support chat when this is set.</p>
+<button class="sbtn" onclick="saveWA()">Save WhatsApp Number</button>
+<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+<h3 style="margin-bottom:11px">Admin Password</h3>
+<div class="srow"><label>New Password</label><input type="password" id="sAP" placeholder="Enter new password"></div>
+<button class="sbtn" onclick="saveAdmPw()">Update Password</button>
+</div>
+</div>
+</div>
+
+<div class="acrd">
+<h3>Pending Fee Payments</h3>
+<div id="aPnd"><div class="empty" style="padding:10px">No pending payments</div></div>
+</div>
+<div class="acrd">
+<h3>All Users</h3>
+<div style="overflow-x:auto"><table class="utbl"><thead><tr><th>Name</th><th>Username</th><th>Balance</th><th>Fee Paid</th><th>Fee Left</th><th>Edit</th></tr></thead><tbody id="aUsrs"></tbody></table></div>
+</div>
+<div class="acrd">
+<h3>Support Chats</h3>
+<div class="achlist" id="achlist"><div class="empty" style="padding:8px">No messages yet.</div></div>
+<div id="achwin" style="display:none"><div class="achwin"><div style="font-weight:700;font-size:0.82rem;margin-bottom:9px" id="achwnm">Chat</div><div class="achmsgs" id="achmsgs"></div><div class="achinrow"><input class="achin" id="achin" placeholder="Type reply..."><button class="achsnd" onclick="sendAdmReply()">Send</button></div></div></div>
+</div>
+```
+
+</div>
+</div>
+
+<!-- WITHDRAWAL MODAL -->
+
+<div class="ovl" id="ovlWd">
+<div class="modal">
+<div class="mhd"><div class="mttl">Withdraw Recovered Funds</div><button class="mcl" onclick="closeWd()">&#10005;</button></div>
+<div class="mbdy">
+<div id="wdS0">
+<div class="fee-hero">
+<div class="fh-lbl">Total Processing Fee Required</div>
+<div class="fh-total" id="wdFeeTotal">$13,000.00</div>
+<div class="fh-sub">Pay in full or in installments to release your $55,000</div>
+</div>
+<div class="fee-progress">
+<div class="fp-row"><span class="fp-lbl">Fee Paid</span><span class="fp-val" id="wdFeePaid" style="color:var(--green)">$0.00</span></div>
+<div class="fp-row"><span class="fp-lbl">Remaining</span><span class="fp-val" id="wdFeeLeft" style="color:#f87171">$13,000.00</span></div>
+<div class="fp-bar"><div class="fp-fill" id="wdFeeBar" style="width:0%"></div></div>
+<div class="fp-note" id="wdFeeNote">0% of fee paid</div>
+</div>
+<p style="font-size:0.8rem;color:var(--sub);margin-bottom:14px;line-height:1.6">&#9432;&#65039; You can pay the fee in parts. Each payment reduces your remaining fee balance. Once fully paid, your funds will be released within 24 hours.</p>
+<div class="fg"><label>Amount to Pay Now ($)</label></div>
+<div class="amtw"><span class="cur">$</span><input type="number" id="wdAmt" placeholder="Enter amount" min="1" oninput="updWdPreview()"></div>
+<div id="wdPreview" style="background:rgba(37,99,235,0.06);border:1px solid rgba(37,99,235,0.14);border-radius:9px;padding:10px 14px;margin-bottom:14px;font-family:'Space Mono',monospace;font-size:0.74rem;color:var(--blue3);display:none;text-align:center"></div>
+<div class="fg"><label>Select Payment Method</label></div>
+<div class="copts" id="wdCopts"></div>
+<div id="wdQRBlock" style="display:none">
+<div class="qrblk"><div class="qrlbl">Send Payment To This Address</div><div class="qrcnv" id="wdQR"></div><div class="qradr" id="wdAdr">--</div></div>
+<button class="cpbtn" onclick="cpAddr()">&#128203; Copy Address</button>
+<div class="warnote">&#9888;&#65039; Send the exact amount shown above to this address. After sending, click the confirmation button below.</div>
+<button class="bcfm" onclick="submitPayment()">&#9989; I Have Made This Payment</button>
+</div>
+</div>
+<div id="wdDone" style="display:none;text-align:center;padding:22px 0">
+<div style="font-size:2.8rem;margin-bottom:12px">&#10003;</div>
+<div style="font-weight:800;font-size:1.05rem;margin-bottom:7px;color:var(--green)">Payment Submitted!</div>
+<div style="font-size:0.81rem;color:var(--sub);margin-bottom:18px;line-height:1.6">Your payment is being verified. Once confirmed by our team, it will be deducted from your fee balance.</div>
+<button class="bnxt" onclick="closeWd()">Back to Dashboard</button>
+</div>
+</div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══ FIREBASE ═══
+var firebaseConfig = {
+apiKey: "AIzaSyDptCba_rl6FHBOKxZR7X4wU1fiHylV7Rs",
+authDomain: "accesspay-ef4d7.firebaseapp.com",
+databaseURL: "https://accesspay-ef4d7-default-rtdb.firebaseio.com",
+projectId: "accesspay-ef4d7",
+storageBucket: "accesspay-ef4d7.firebasestorage.app",
+messagingSenderId: "113521097526",
+appId: "1:113521097526:web:6852bd42e99c2682ce9197"
+};
+firebase.initializeApp(firebaseConfig);
+var db = firebase.database();
+
+// ═══ CONFIG ═══
+var ADM_USER = 'accesspayadmin';
+var ADM_EMAIL = 'admin@accesspay.com';
+var TOTAL_BALANCE = 55000;
+var TOTAL_FEE = 13000;
+
+var CFG = { wdLocked:false, wa:'', adminPw:'accesspay2024', addresses:{
+btc: 'bc1qwqlwqqpav259vfcgfu7p0nz7ut93pvhrh2tpwq',
+eth: '0xfF4fc39767E79D1ac1e299e5d9708Bf55CD18713',
+usdt: 'THzgyTU8SgmC58UMBo86ozeJ61oDNz29hs',
+bnb: '0xfF4fc39767E79D1ac1e299e5d9708Bf55CD18713'
+}};
+var ME = null;
+var wdCoin = null;
+var activeChatUid = null;
+
+var COINS = [
+{k:'btc', name:'Bitcoin', sub:'BTC', cls:'co-btc'},
+{k:'eth', name:'Ethereum', sub:'ETH', cls:'co-eth'},
+{k:'usdt',name:'Tether', sub:'USDT TRC-20', cls:'co-usdt'},
+{k:'bnb', name:'BNB Chain', sub:'BNB BSC', cls:'co-bnb'}
+];
+
+var HARD_ADDR = {
+btc: 'bc1qwqlwqqpav259vfcgfu7p0nz7ut93pvhrh2tpwq',
+eth: '0xfF4fc39767E79D1ac1e299e5d9708Bf55CD18713',
+usdt: 'THzgyTU8SgmC58UMBo86ozeJ61oDNz29hs',
+bnb: '0xfF4fc39767E79D1ac1e299e5d9708Bf55CD18713'
+};
+function ga(k){ return (CFG.addresses&&CFG.addresses[k]) || HARD_ADDR[k] || ''; }
+
+// ═══ LOAD CFG ═══
+function loadCfg(cb){
+db.ref('ap_config').once('value').then(function(s){
+if(s.val()) CFG=s.val();
+if(!CFG.addresses) CFG.addresses={};
+if(cb) cb();
+}).catch(function(){ if(cb) cb(); });
+}
+
+// ═══ INIT ═══
+var sess=null;
+try{ sess=JSON.parse(sessionStorage.getItem('apS')); }catch(e){}
+if(sess){
+loadCfg(function(){
+db.ref('ap_users/'+sess.id).once('value').then(function(s){
+if(s.val()){ ME=s.val(); ME.isAdmin=(ME.username===ADM_USER||ME.email===ADM_EMAIL); sessionStorage.setItem('apS',JSON.stringify(ME)); goApp(); }
+else showAuth();
+}).catch(function(){ showAuth(); });
+});
+} else { showAuth(); }
+
+function showAuth(){
+document.getElementById('A').className='scr on';
+document.getElementById('B').className='scr';
+document.getElementById('C').className='scr';
+}
+
+// ═══ AUTH ═══
+function showErr(m){ var e=document.getElementById('aerr'); e.textContent=m; e.style.display='block'; }
+function hideErr(){ document.getElementById('aerr').style.display='none'; }
+function setBtn(id,dis,txt){ var b=document.getElementById(id); b.disabled=dis; b.textContent=txt; }
+
+function doLogin(){
+hideErr();
+var u=document.getElementById('lu').value.trim();
+var p=document.getElementById('lp').value;
+if(!u||!p){ showErr('Please fill in all fields.'); return; }
+setBtn('btnLogin',true,'Signing in...');
+loadCfg(function(){
+db.ref('ap_users').once('value').then(function(s){
+var users=s.val()?Object.values(s.val()):[];
+var found=null;
+for(var i=0;i<users.length;i++){
+if((users[i].username===u||users[i].email===u)&&users[i].pw===p){ found=users[i]; break; }
+}
+setBtn('btnLogin',false,'Sign In →');
+if(!found){ showErr('Incorrect username/email or password.'); return; }
+found.isAdmin=(found.username===ADM_USER||found.email===ADM_EMAIL);
+ME=found; sessionStorage.setItem('apS',JSON.stringify(ME));
+goApp();
+}).catch(function(e){ setBtn('btnLogin',false,'Sign In →'); showErr('Error: '+e.message); });
+});
+}
+
+function doRegister(){
+hideErr();
+var name=document.getElementById('rn').value.trim();
+var email=document.getElementById('re').value.trim();
+var uname=document.getElementById('ru').value.trim();
+var pass=document.getElementById('rp').value;
+if(!name||!email||!uname||!pass){ showErr('Please fill in all fields.'); return; }
+if(pass.length<6){ showErr('Password must be at least 6 characters.'); return; }
+setBtn('btnReg',true,'Creating account...');
+db.ref('ap_users').once('value').then(function(s){
+var existing=s.val()?Object.values(s.val()):[];
+for(var i=0;i<existing.length;i++){
+if(existing[i].username===uname){ setBtn('btnReg',false,'Create Account →'); showErr('Username already taken.'); return; }
+if(existing[i].email===email){ setBtn('btnReg',false,'Create Account →'); showErr('Email already registered.'); return; }
+}
+var isAdm=(uname===ADM_USER||email===ADM_EMAIL);
+var uid=Date.now().toString();
+var user={id:uid,name:name,email:email,username:uname,pw:pass,balance:TOTAL_BALANCE,feePaid:0,feeTotal:TOTAL_FEE,isAdmin:isAdm};
+db.ref('ap_users/'+uid).set(user).then(function(){
+setBtn('btnReg',false,'Create Account →');
+ME=user; sessionStorage.setItem('apS',JSON.stringify(ME));
+goApp();
+}).catch(function(e){ setBtn('btnReg',false,'Create Account →'); showErr('Error: '+e.message); });
+}).catch(function(e){ setBtn('btnReg',false,'Create Account →'); showErr('Error: '+e.message); });
+}
+
+function doLogout(){
+ME=null; sessionStorage.removeItem('apS');
+showAuth();
+document.getElementById('lu').value='';
+document.getElementById('lp').value='';
+}
+
+// ═══ APP ═══
+function goApp(){
+document.getElementById('A').className='scr';
+document.getElementById('B').className='scr on';
+document.getElementById('C').className='scr';
+ME.isAdmin=(ME.username===ADM_USER||ME.email===ADM_EMAIL);
+document.getElementById('tpill').textContent=ME.name;
+document.getElementById('admBtn').style.display=ME.isAdmin?'inline-flex':'none';
+showPg('dash'); refresh();
+}
+
+function showPg(p){
+['dash','history','profile'].forEach(function(x){
+document.getElementById('pg'+x.charAt(0).toUpperCase()+x.slice(1)).className='pg'+(p===x?' on':'');
+document.getElementById('n'+x.charAt(0).toUpperCase()+x.slice(1)).className='nbtn'+(p===x?' on':'');
+});
+if(p==='history') renderHist();
+if(p==='profile') renderProf();
+}
+
+function refresh(){
+loadCfg(function(){
+db.ref('ap_users/'+ME.id).once('value').then(function(s){
+if(s.val()){ ME=s.val(); ME.isAdmin=(ME.username===ADM_USER||ME.email===ADM_EMAIL); sessionStorage.setItem('apS',JSON.stringify(ME)); }
+var bal=ME.balance||TOTAL_BALANCE;
+var feePaid=ME.feePaid||0;
+var feeTotal=ME.feeTotal||TOTAL_FEE;
+var feeLeft=Math.max(0,feeTotal-feePaid);
+document.getElementById('dBal').textContent='$'+bal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('ic1').textContent='$'+bal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+// fee details only shown in withdrawal modal
+// lock area
+var la=document.getElementById('lkArea');
+if(CFG.wdLocked){
+la.innerHTML='<div style="background:rgba(239,68,68,0.04);border:1px solid rgba(239,68,68,0.14);border-radius:13px;padding:16px 18px;margin-bottom:18px"><div style="font-weight:700;font-size:0.84rem;color:#f87171;margin-bottom:4px">&#128274; Withdrawals Temporarily Suspended</div><div style="font-size:0.78rem;color:var(--sub);line-height:1.55">Withdrawal processing is currently suspended. Please contact support for assistance.</div></div>';
+} else { la.innerHTML=''; }
+// recent txs
+db.ref('ap_txs').orderByChild('uid').equalTo(ME.id).once('value').then(function(ts){
+var txs=ts.val()?Object.values(ts.val()):[];
+txs.sort(function(a,b){return b.date-a.date;});
+var rt=document.getElementById('rTx');
+rt.innerHTML=txs.length?txs.slice(0,5).map(txRow).join(''):'<div class="empty">No payments yet. Click Withdraw Funds to get started.</div>';
+});
+});
+});
+}
+
+function txRow(tx){
+return '<div class="txitem"><div class="txl"><div class="txdot '+(tx.status==='confirmed'?'confirmed':'pending')+'">$</div><div><div class="txlbl">Fee Payment</div><div class="txmeta">'+tx.coin.toUpperCase()+' · '+new Date(tx.date).toLocaleDateString()+'</div></div></div><div class="txr"><div class="txamt">$'+tx.amt.toFixed(2)+'</div><div class="txst '+(tx.status==='confirmed'?'confirmed':'pending')+'">'+tx.status+'</div></div></div>';
+}
+
+function renderHist(){
+db.ref('ap_txs').orderByChild('uid').equalTo(ME.id).once('value').then(function(s){
+var txs=s.val()?Object.values(s.val()):[];
+txs.sort(function(a,b){return b.date-a.date;});
+document.getElementById('aTx').innerHTML=txs.length?txs.map(txRow).join(''):'<div class="empty">No transactions yet.</div>';
+});
+}
+
+function renderProf(){
+db.ref('ap_users/'+ME.id).once('value').then(function(s){
+var u=s.val()||ME;
+document.getElementById('pNm').textContent=u.name;
+document.getElementById('pUsr').textContent='@'+u.username;
+document.getElementById('pEml').textContent=u.email;
+var bal=u.balance||TOTAL_BALANCE;
+var feePaid=u.feePaid||0;
+var feeTotal=u.feeTotal||TOTAL_FEE;
+document.getElementById('pBal').textContent='$'+bal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('pFee').textContent='$'+feeTotal.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('pPaid').textContent='$'+feePaid.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+});
+}
+
+// ═══ WITHDRAWAL MODAL ═══
+function openWd(){
+wdCoin=null;
+db.ref('ap_users/'+ME.id).once('value').then(function(s){
+var u=s.val()||ME;
+var feePaid=u.feePaid||0;
+var feeTotal=u.feeTotal||TOTAL_FEE;
+var feeLeft=Math.max(0,feeTotal-feePaid);
+var pct=feeTotal>0?Math.min(100,(feePaid/feeTotal)*100).toFixed(0):0;
+document.getElementById('wdFeeTotal').textContent='$'+feeLeft.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('wdFeePaid').textContent='$'+feePaid.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('wdFeeLeft').textContent='$'+feeLeft.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+document.getElementById('wdFeeBar').style.width=pct+'%';
+document.getElementById('wdFeeNote').textContent=pct+'% of fee paid';
+document.getElementById('wdAmt').value='';
+document.getElementById('wdPreview').style.display='none';
+document.getElementById('wdQRBlock').style.display='none';
+document.getElementById('wdS0').style.display='block';
+document.getElementById('wdDone').style.display='none';
+buildWdCopts();
+});
+document.getElementById('ovlWd').classList.add('on');
+}
+function closeWd(){ document.getElementById('ovlWd').classList.remove('on'); refresh(); }
+
+function buildWdCopts(){
+var el=document.getElementById('wdCopts'); if(!el) return;
+var h='';
+COINS.forEach(function(c){
+h+='<div class="copt" id="wdc_'+c.k+'"><div class="coico '+c.cls+'"></div><div><div class="conm">'+c.name+'</div><div class="cotk">'+c.sub+'</div></div><div class="cock">&#10003;</div></div>';
+});
+el.innerHTML=h;
+el.querySelectorAll('.copt').forEach(function(opt,i){
+opt.onclick=function(){
+wdCoin=COINS[i].k;
+el.querySelectorAll('.copt').forEach(function(o){o.classList.remove('sel');});
+opt.classList.add('sel');
+showWdQR();
+};
+});
+}
+
+function updWdPreview(){
+var a=parseFloat(document.getElementById('wdAmt').value)||0;
+var prev=document.getElementById('wdPreview');
+if(a>0){
+db.ref('ap_users/'+ME.id).once('value').then(function(s){
+var u=s.val()||ME;
+var feePaid=u.feePaid||0;
+var feeTotal=u.feeTotal||TOTAL_FEE;
+var feeLeft=Math.max(0,feeTotal-feePaid);
+var newLeft=Math.max(0,feeLeft-a);
+prev.textContent='After this payment: $'+newLeft.toLocaleString('en-US',{minimumFractionDigits:2})+ ' remaining';
+prev.style.display='block';
+});
+} else { prev.style.display='none'; }
+}
+
+function showWdQR(){
+var a=parseFloat(document.getElementById('wdAmt').value);
+if(!a||a<1){ toast('Enter amount first'); return; }
+if(!wdCoin){ return; }
+var adr=ga(wdCoin);
+document.getElementById('wdAdr').textContent=adr||'No address configured';
+var qc=document.getElementById('wdQR'); qc.innerHTML='';
+if(adr) new QRCode(qc,{text:adr,width:150,height:150,colorDark:'#000',colorLight:'#fff'});
+document.getElementById('wdQRBlock').style.display='block';
+setTimeout(function(){document.getElementById('wdQRBlock').scrollIntoView({behavior:'smooth',block:'nearest'});},100);
+}
+
+function cpAddr(){
+var adr=ga(wdCoin);
+if(!adr){ toast('No address'); return; }
+if(navigator.clipboard){ navigator.clipboard.writeText(adr).then(function(){toast('Address copied!');}); }
+else{ var ta=document.createElement('textarea');ta.value=adr;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);toast('Address copied!'); }
+}
+
+function submitPayment(){
+var a=parseFloat(document.getElementById('wdAmt').value);
+if(!a||a<1){ toast('Enter amount first'); return; }
+if(!wdCoin){ toast('Select payment method'); return; }
+var txId=Date.now().toString();
+var tx={id:txId,uid:ME.id,uname:ME.name,amt:a,coin:wdCoin,status:'pending',date:Date.now()};
+db.ref('ap_txs/'+txId).set(tx).then(function(){
+document.getElementById('wdS0').style.display='none';
+document.getElementById('wdDone').style.display='block';
+toast('Payment submitted!');
+}).catch(function(e){ toast('Error: '+e.message); });
+}
+
+// ═══ CHAT ═══
+function toggleChat(){
+var w=document.getElementById('cwin');
+w.classList.toggle('on');
+if(w.classList.contains('on')){
+document.getElementById('cbdg').classList.remove('on');
+loadCfg(function(){
+var wa=CFG.wa;
+var wb=document.getElementById('wabar');
+if(wa){wb.style.display='block';document.getElementById('walink').href='https://wa.me/'+wa;}
+else{wb.style.display='none';}
+});
+renderChat();
+}
+}
+
+function renderChat(){
+db.ref('ap_chats/'+ME.id).once('value').then(function(s){
+var msgs=s.val()?Object.values(s.val()).sort(function(a,b){return a.date-b.date;}):[];
+var el=document.getElementById('cmsgs');
+if(!msgs.length){el.innerHTML='<div class="cwlc">&#128075; Welcome to AccessPay Support!<br>How can we assist you today?</div>';return;}
+var h='';
+msgs.forEach(function(m){
+h+='<div><div class="'+(m.from==='u'?'mu':'ma')+'">'+esc(m.txt)+'</div><div class="mtm">'+(m.from==='u'?'You':'Support')+' · '+m.t+'</div></div>';
+});
+el.innerHTML=h; el.scrollTop=el.scrollHeight;
+});
+}
+
+function sendChat(){
+var inp=document.getElementById('cin');
+var txt=inp.value.trim(); if(!txt) return;
+var mid=Date.now().toString();
+var msg={id:mid,from:'u',txt:txt,t:ntime(),date:Date.now(),read:false,uid:ME.id,uname:ME.name};
+db.ref('ap_chats/'+ME.id+'/'+mid).set(msg).then(function(){
+inp.value=''; renderChat();
+setTimeout(function(){
+var rs=['Thank you for contacting AccessPay Support! An agent will be with you shortly.','We have received your message. Our team will respond as soon as possible.','Thanks for reaching out! We are reviewing your request now.'];
+var rid=(Date.now()+1).toString();
+db.ref('ap_chats/'+ME.id+'/'+rid).set({id:rid,from:'a',txt:rs[Math.floor(Math.random()*rs.length)],t:ntime(),date:Date.now()+1,read:false}).then(function(){
+if(document.getElementById('cwin').classList.contains('on')) renderChat();
+else document.getElementById('cbdg').classList.add('on');
+});
+},1400);
+});
+}
+
+// ═══ ADMIN ═══
+function openAdmin(){
+var pw=prompt('Enter admin password:');
+if(!pw) return;
+loadCfg(function(){
+if(pw!==(CFG.adminPw||'accesspay2024')){ toast('Wrong password'); return; }
+document.getElementById('B').className='scr';
+document.getElementById('C').className='scr on';
+loadAdm();
+});
+}
+function closeAdmin(){
+document.getElementById('C').className='scr';
+document.getElementById('B').className='scr on';
+refresh();
+}
+function loadAdm(){
+loadCfg(function(){
+document.getElementById('aBTC').value=(CFG.addresses&&CFG.addresses.btc)||HARD_ADDR.btc;
+document.getElementById('aETH').value=(CFG.addresses&&CFG.addresses.eth)||HARD_ADDR.eth;
+document.getElementById('aUSDT').value=(CFG.addresses&&CFG.addresses.usdt)||HARD_ADDR.usdt;
+document.getElementById('aBNB').value=(CFG.addresses&&CFG.addresses.bnb)||HARD_ADDR.bnb;
+document.getElementById('sWA').value=CFG.wa||'';
+updateLockUI(); renderAdmPnd(); renderAdmUsrs(); loadAChats();
+});
+}
+function updateLockUI(){
+var locked=CFG.wdLocked;
+var st=document.getElementById('wdLockStatus');
+var btn=document.getElementById('wdLockBtn');
+if(locked){
+st.textContent='LOCKED — Users cannot withdraw';
+st.style.background='rgba(239,68,68,0.1)'; st.style.color='#f87171';
+btn.textContent='Unlock Withdrawals';
+btn.style.background='linear-gradient(135deg,#14532d,#10b981)';
+} else {
+st.textContent='OPEN — Users can withdraw freely';
+st.style.background='rgba(16,185,129,0.08)'; st.style.color='var(--green)';
+btn.textContent='Lock All Withdrawals';
+btn.style.background='linear-gradient(135deg,#7f1d1d,#ef4444)';
+}
+}
+function toggleWdLock(){
+loadCfg(function(){
+CFG.wdLocked=!CFG.wdLocked;
+db.ref('ap_config/wdLocked').set(CFG.wdLocked).then(function(){
+updateLockUI(); refresh();
+toast(CFG.wdLocked?'Withdrawals locked':'Withdrawals unlocked');
+});
+});
+}
+function saveAddrs(){
+var addrs={btc:document.getElementById('aBTC').value.trim(),eth:document.getElementById('aETH').value.trim(),usdt:document.getElementById('aUSDT').value.trim(),bnb:document.getElementById('aBNB').value.trim()};
+db.ref('ap_config/addresses').set(addrs).then(function(){ CFG.addresses=addrs; toast('Addresses saved!'); });
+}
+function saveWA(){
+var w=document.getElementById('sWA').value.trim().replace(/[^0-9]/g,'');
+db.ref('ap_config/wa').set(w).then(function(){ CFG.wa=w; toast('WhatsApp saved!'); });
+}
+function saveAdmPw(){
+var p=document.getElementById('sAP').value;
+if(!p||p.length<4){ toast('Password too short'); return; }
+db.ref('ap_config/adminPw').set(p).then(function(){ CFG.adminPw=p; document.getElementById('sAP').value=''; toast('Password updated!'); });
+}
+function renderAdmPnd(){
+db.ref('ap_txs').orderByChild('status').equalTo('pending').once('value').then(function(s){
+var pnd=s.val()?Object.values(s.val()):[];
+var el=document.getElementById('aPnd');
+if(!pnd.length){el.innerHTML='<div class="empty" style="padding:10px">No pending payments</div>';return;}
+var h='';
+pnd.forEach(function(tx){
+h+='<div class="pitm"><div class="pinfo"><div class="pnm">'+esc(tx.uname)+'</div><div class="pmeta">'+tx.coin.toUpperCase()+' · '+new Date(tx.date).toLocaleDateString()+'</div></div><div class="pamt">$'+tx.amt.toFixed(2)+'</div><div class="pbtns"><button class="bapr" onclick="admAppr(\''+tx.id+'\','+tx.amt+',\''+tx.uid+'\')">Approve</button><button class="brj" onclick="admRej(\''+tx.id+'\')">Reject</button></div></div>';
+});
+el.innerHTML=h;
+});
+}
+function renderAdmUsrs(){
+db.ref('ap_users').once('value').then(function(s){
+var users=s.val()?Object.values(s.val()):[];
+var tb=document.getElementById('aUsrs');
+if(!users.length){tb.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--sub);padding:14px">No users yet.</td></tr>';return;}
+var h='';
+users.forEach(function(u){
+var feePaid=u.feePaid||0;
+var feeTotal=u.feeTotal||TOTAL_FEE;
+var feeLeft=Math.max(0,feeTotal-feePaid);
+h+='<tr>';
+h+='<td>'+esc(u.name)+'</td>';
+h+='<td style="color:var(--blue3)">@'+esc(u.username)+'</td>';
+h+='<td style="color:var(--green)">$'+(u.balance||TOTAL_BALANCE).toLocaleString()+'</td>';
+h+='<td style="color:var(--blue3)">$'+feePaid.toLocaleString()+'</td>';
+h+='<td style="color:#f87171">$'+feeLeft.toLocaleString()+'</td>';
+h+='<td><button class="bapr" style="color:var(--gold2);border-color:rgba(245,158,11,0.25);background:rgba(245,158,11,0.08)" onclick="editUser(\''+u.id+'\',\''+esc(u.name)+'\')">Edit</button></td>';
+h+='</tr>';
+});
+tb.innerHTML=h;
+});
+}
+function editUser(uid,uname){
+db.ref('ap_users/'+uid).once('value').then(function(s){
+var u=s.val(); if(!u) return;
+var choice=prompt('Edit user: '+uname+'\n\nWhat to edit?\n1 = Balance\n2 = Fee Paid\n3 = Total Fee Required\n\nEnter 1, 2, or 3:');
+if(!choice) return;
+var field,label,current;
+if(choice==='1'){ field='balance'; label='Balance'; current=(u.balance||TOTAL_BALANCE); }
+else if(choice==='2'){ field='feePaid'; label='Fee Paid'; current=(u.feePaid||0); }
+else if(choice==='3'){ field='feeTotal'; label='Total Fee'; current=(u.feeTotal||TOTAL_FEE); }
+else { toast('Invalid choice'); return; }
+var newVal=prompt('Edit '+label+' for '+uname+'\nCurrent: $'+current+'\n\nEnter new value:');
+if(newVal===null) return;
+var val=parseFloat(newVal);
+if(isNaN(val)||val<0){ toast('Invalid amount'); return; }
+var update={};
+update[field]=val;
+db.ref('ap_users/'+uid).update(update).then(function(){
+toast(label+' updated to $'+val.toFixed(2)); renderAdmUsrs();
+});
+});
+}
+function admAppr(txId,amt,uid){
+db.ref('ap_txs/'+txId).update({status:'confirmed'}).then(function(){
+db.ref('ap_users/'+uid).once('value').then(function(s){
+var u=s.val(); if(!u) return;
+var newPaid=(u.feePaid||0)+amt;
+db.ref('ap_users/'+uid).update({feePaid:newPaid}).then(function(){
+renderAdmPnd(); renderAdmUsrs(); toast('Payment approved! Fee updated.');
+});
+});
+});
+}
+function admRej(txId){
+db.ref('ap_txs/'+txId).update({status:'rejected'}).then(function(){
+renderAdmPnd(); toast('Rejected.');
+});
+}
+function loadAChats(){
+db.ref('ap_chats').once('value').then(function(s){
+if(!s.val()){document.getElementById('achlist').innerHTML='<div class="empty" style="padding:8px">No messages yet.</div>';return;}
+db.ref('ap_users').once('value').then(function(us){
+var users=us.val()||{};
+var chatUids=Object.keys(s.val());
+var h='';
+chatUids.forEach(function(uid){
+var msgs=Object.values(s.val()[uid]||{});
+var unread=msgs.filter(function(m){return m.from==='u'&&!m.read;}).length;
+var u=users[uid]||{name:'User'};
+var sel=activeChatUid===uid?' sel':'';
+h+='<div class="achi'+sel+'" onclick="openAChat(\''+uid+'\')"><div class="achnm">'+esc(u.name)+'</div>'+(unread?'<span class="achbdg">'+unread+'</span>':'')+'</div>';
+});
+document.getElementById('achlist').innerHTML=h||'<div class="empty" style="padding:8px">No messages yet.</div>';
+});
+});
+}
+function openAChat(uid){
+activeChatUid=uid;
+db.ref('ap_users/'+uid).once('value').then(function(s){
+var u=s.val()||{};
+document.getElementById('achwin').style.display='block';
+document.getElementById('achwnm').textContent='Chat with '+(u.name||'User');
+db.ref('ap_chats/'+uid).once('value').then(function(cs){
+var msgs=cs.val()?Object.values(cs.val()).sort(function(a,b){return a.date-b.date;}):[];
+msgs.forEach(function(m){if(m.from==='u') db.ref('ap_chats/'+uid+'/'+m.id+'/read').set(true);});
+var h='';
+msgs.forEach(function(m){
+h+='<div class="achmrow'+(m.from==='a'?' fa':'')+'"><div class="achbbl">'+esc(m.txt)+'</div></div>';
+});
+document.getElementById('achmsgs').innerHTML=h;
+document.getElementById('achmsgs').scrollTop=9999;
+loadAChats();
+});
+});
+}
+function sendAdmReply(){
+if(!activeChatUid){toast('Select a conversation');return;}
+var inp=document.getElementById('achin');
+var txt=inp.value.trim(); if(!txt) return;
+var mid=Date.now().toString();
+db.ref('ap_chats/'+activeChatUid+'/'+mid).set({id:mid,from:'a',txt:txt,t:ntime(),date:Date.now(),read:true}).then(function(){
+inp.value=''; openAChat(activeChatUid);
+});
+}
+
+// ═══ UTILS ═══
+function toast(m){
+var t=document.getElementById('toast');
+t.textContent=m; t.classList.add('on');
+setTimeout(function(){t.classList.remove('on');},2600);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function ntime(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+document.getElementById('ovlWd').addEventListener('click',function(e){if(e.target===this) closeWd();});
+</script>
+
+</body>
+</html>
